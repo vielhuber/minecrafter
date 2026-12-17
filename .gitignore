@@ -1,0 +1,6 @@
+target/
+run/
+logs/
+config.yaml
+auth.json
+auth.json.tmp
