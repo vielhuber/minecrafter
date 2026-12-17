@@ -1,0 +1,80 @@
+# Minecraft server the bot connects to.
+server:
+  address: play.example.com
+  port: 25565
+
+# Login: "microsoft" uses the Microsoft account, "offline" only uses bot.name.
+auth:
+  mode: microsoft
+  email: your.name@example.com
+  # Optional. Without a password the device code login is used (recommended, works with 2FA).
+  password: ""
+  # Token cache, created automatically on the first login.
+  cache: auth.json
+
+bot:
+  # Only used in offline mode.
+  name: Minecrafter
+  reconnect_delay_seconds: 15
+  # Player name to teleport to after joining, empty disables the teleport.
+  teleport_to: ""
+  # Command used for the teleport, for example tp or tpa.
+  teleport_command: tp
+  dm_command: msg
+  # Command that prints the account balance, for example bal or money.
+  balance_command: bal
+
+# Live dashboard with state, position, trail, chat and the market scanner.
+web:
+  enabled: true
+  # Keep 127.0.0.1 and use an SSH tunnel, or set a password before binding publicly.
+  host: 127.0.0.1
+  port: 8095
+  username: admin
+  password: ""
+
+# Market data for the opportunity list. The bot reads auctions and orders from the
+# in-game menus and writes the snapshot; an HTTP endpoint can replace it.
+market:
+  enabled: true
+  # Optional endpoint that returns the documented feed format. Empty uses the snapshot.
+  url: ""
+  snapshot: run/market.json
+  refresh_seconds: 120
+  # Minutes between two in-game reads.
+  scan_minutes: 10
+  # Additional item keys rotated in on top of the watchlist in every run.
+  # 0 disables the rotation and reads only the watchlist.
+  scan_batch: 60
+  # Search terms that are read in the auction house and the order menu.
+  watchlist:
+    - totem
+    - komposter
+    - schneeball
+    - sand
+    - glas
+    - papier
+    - eisenblock
+
+trader:
+  # Only used until the dashboard stores a state in run/autotrader.json.
+  enabled: false
+  # Seconds between two decisions.
+  interval_seconds: 120
+  # Money that always stays on the account.
+  reserve: 50
+  # Maximum share of the balance for a single purchase.
+  max_cost_share: 0.9
+  # Never spend more than this on a single purchase.
+  max_trade: 100000
+  # Never use more than this share of the total capital for one purchase.
+  max_trade_share: 0.05
+  # Sell bag goods to a buy order after this many hours, even with free space.
+  order_fallback_hours: 6
+  # Minimum net margin after fees.
+  min_margin: 0.15
+
+notify:
+  # Send trade updates and a status line to bot.teleport_to.
+  enabled: true
+  interval_minutes: 30
