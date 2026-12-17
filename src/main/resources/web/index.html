@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minecrafter – Marktplatz</title>
+<style>
+  :root {
+    --gui: #d2d2d2;
+    --gui-dark: #9a9a9a;
+    --gui-line: #2f2f2f;
+    --ink: #1d2126;
+    --muted: #4d545c;
+    --green: #4f9e3f;
+    --green-dark: #2f6b25;
+    --gold: #f2c94c;
+    --red: #c0392b;
+    --blue: #3b78c3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+    color: var(--ink);
+    background-color: #252a33;
+    background-image:
+      linear-gradient(335deg, #2d333d 23px, transparent 23px),
+      linear-gradient(155deg, #2d333d 23px, transparent 23px),
+      linear-gradient(335deg, #2d333d 23px, transparent 23px),
+      linear-gradient(155deg, #2d333d 23px, transparent 23px);
+    background-size: 58px 58px;
+    background-position: 0 0, 4px 4px, 29px 29px, 33px 33px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 14px 60px; }
+
+  h1 {
+    margin: 6px 0 16px;
+    text-align: center;
+    font-size: clamp(28px, 5vw, 46px);
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 4px 4px 0 #11151a, 0 0 22px rgba(120, 200, 255, .18);
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    background: #171d16;
+    border: 4px solid #0b0e0b;
+    border-radius: 6px;
+    padding: 12px 16px;
+    color: #eef3ea;
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.06);
+  }
+  .topbar .who { font-size: 15px; line-height: 1.35; }
+  .topbar .who small { display: block; font-size: 12px; opacity: .7; }
+  .topbar .money-side { text-align: right; white-space: nowrap; }
+  .topbar .money-side .k { font-size: 11px; letter-spacing: 2px; opacity: .75; }
+  .topbar .money-side .v { font-size: 28px; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    border: 3px solid #0b0e0b;
+    border-radius: 4px;
+    background: #5f5f5f;
+    color: #fff;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .badge.ONLINE { background: var(--green); }
+  .badge.CONNECTING, .badge.STARTING, .badge.RECONNECTING { background: #b58b1f; }
+  .badge.STOPPED { background: var(--red); }
+  .badge::before { content: "●"; font-size: 10px; }
+
+  .trader {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding: 16px 20px;
+    border: 4px solid #0c0f0c;
+    border-radius: 6px;
+    background: #3a3f47;
+    color: #eef2f6;
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.07);
+  }
+  .trader.on {
+    background: linear-gradient(180deg, #35772a, #204d19);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.12), 0 0 0 4px rgba(150, 255, 120, .14);
+  }
+  .trader .info { flex: 1 1 320px; min-width: 0; }
+  .trader .title { font-size: 13px; letter-spacing: 3px; color: #cfd8e2; }
+  .trader .title b { font-size: 22px; letter-spacing: 1px; margin-left: 10px; vertical-align: -2px; }
+  .trader.on .title b { color: #b9ff92; }
+  .trader.off .title b { color: #ffb3a3; }
+  .trader .message { margin-top: 6px; font-size: 17px; line-height: 1.35; color: #fff; }
+  .trader .meta { margin-top: 6px; font-size: 12.5px; color: #c9d2dc; }
+  .trader button { margin-left: auto; min-width: 160px; font-size: 15px; }
+
+  .layout { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+  .col-4 { grid-column: span 4; }
+  .col-8 { grid-column: span 8; }
+  .col-12 { grid-column: span 12; }
+  @media (max-width: 900px) {
+    .col-4, .col-8 { grid-column: span 12; }
+  }
+
+  .panel {
+    background: var(--gui);
+    border: 4px solid var(--gui-line);
+    border-radius: 4px;
+    box-shadow: inset 4px 4px 0 #fff, inset -4px -4px 0 #6f6f6f, 6px 6px 0 rgba(0,0,0,.28);
+    padding: 16px;
+    min-width: 0;
+  }
+  .panel h2 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #23272c;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  .panel h2 .icon { font-size: 22px; }
+
+  .money {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #1f3a17;
+    border: 4px solid #0f1f0b;
+    border-radius: 4px;
+    padding: 16px 18px;
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.09);
+    color: #d8f5c8;
+  }
+  .money .coin { font-size: 42px; line-height: 1; }
+  .money .label { font-size: 11px; letter-spacing: 2px; opacity: .9; }
+  .money .value { font-size: clamp(28px, 5vw, 44px); line-height: 1.1; color: var(--gold); text-shadow: 3px 3px 0 #5c4000; white-space: nowrap; }
+  .money .stamp { margin-left: auto; font-size: 11.5px; opacity: .8; text-align: right; white-space: nowrap; }
+
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 14px; }
+  .stat { background: var(--gui-dark); border: 3px solid #3a3a3a; padding: 9px 11px; box-shadow: inset 2px 2px 0 #c4c4c4, inset -2px -2px 0 #6a6a6a; }
+  .stat .k { font-size: 11px; letter-spacing: 1px; color: #2e3238; }
+  .stat .v { font-size: 16px; font-weight: 700; margin-top: 3px; white-space: nowrap; }
+  .stat .sub { font-size: 11px; color: #5c5230; }
+  .hearts { color: #d8412f; font-size: 15px; }
+  .teleport {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #1d232b;
+    border: 3px solid #0d1014;
+    color: #e8eef4;
+  }
+  .teleport .k { font-size: 10.5px; letter-spacing: 2px; opacity: .7; }
+  .teleport .who { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .teleport button { margin-left: auto; }
+  .chat-form { display: flex; gap: 8px; margin-top: 8px; }
+  .chat-form input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 14px;
+    padding: 9px 11px;
+    border: 3px solid #373737;
+    background: #f5f5f5;
+    box-shadow: inset 2px 2px 0 #b5b5b5;
+  }
+  .food-bar { color: #c47a18; font-size: 15px; }
+
+  .bag { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 7px; }
+  @media (max-width: 620px) { .bag { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .slot {
+    position: relative;
+    aspect-ratio: 1;
+    background: #9a9a9a;
+    border: 3px solid #373737;
+    box-shadow: inset 3px 3px 0 #666, inset -3px -3px 0 #c4c4c4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px;
+    overflow: hidden;
+  }
+  .slot.filled { cursor: pointer; background: #a8cf90; }
+  .slot.filled:hover { background: #bfe3a9; }
+  .slot .emoji { font-size: clamp(18px, 2.6vw, 26px); line-height: 1; }
+  .slot .nm { font-size: 9.5px; line-height: 1.15; text-align: center; overflow-wrap: break-word; word-break: normal; max-height: 22px; overflow: hidden; }
+  .slot .amt { position: absolute; top: 3px; right: 3px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0,0,0,.55); padding: 0 4px; border-radius: 2px; }
+  .slot.empty { opacity: .5; }
+
+  .chart-wrap { margin-top: 8px; background: #f8f4dd; border: 4px solid #8a7a3a; border-radius: 4px; box-shadow: inset 0 0 0 3px #fffceb; padding: 10px; }
+  .chart-wrap svg { display: block; width: 100%; height: 240px; }
+  .chart-axis { font-size: 10px; fill: #5c5230; }
+  .chart-grid { stroke: #c9bf9a; stroke-width: 1; }
+  .chart-line-balance { fill: none; stroke: #2f6b25; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+  .chart-line-wealth { fill: none; stroke: #24466f; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+  .legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12.5px; color: #2c3238; }
+  .legend .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .legend .dot.green { background: #2f6b25; }
+  .legend .dot.blue { background: #24466f; }
+  .sales-grid {
+    margin-top: 8px;
+    background: #f8f4dd;
+    border: 4px solid #8a7a3a;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 3px #fffceb;
+    padding: 12px 10px 6px;
+  }
+  .sales-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; height: 210px; }
+  .sales-day { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .sales-bars { display: flex; align-items: flex-end; gap: 3px; height: 100%; }
+  .sales-bar { flex: 1; min-height: 2px; border-radius: 2px 2px 0 0; background: #6b6f78; }
+  .sales-bar.p0 { background: #3d4450; }
+  .sales-bar.p1 { background: #4a86c5; }
+  .sales-bar.p2 { background: #d9a520; }
+  .sales-bar.p3 { background: #b5532f; }
+  .sales-day .lbl { text-align: center; font-size: 11px; font-weight: 700; color: #2e3238; margin-top: 5px; line-height: 1.25; }
+  .legend .dot.dark { background: #3d4450; }
+  .legend .dot.light { background: #4a86c5; }
+  .legend .dot.yellow { background: #d9a520; }
+  .legend .dot.orange { background: #b5532f; }
+  .cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 4px; }
+  .cfg { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #2c3238; }
+  .cfg span { font-weight: 700; letter-spacing: .3px; }
+  .cfg input, .cfg select, .cfg textarea {
+    font: inherit;
+    font-size: 14px;
+    padding: 7px 9px;
+    border: 3px solid #8b8b8b;
+    background: #fff;
+    min-width: 0;
+  }
+  .cfg.wide { grid-column: 1 / -1; }
+  .cfg textarea { min-height: 58px; resize: vertical; }
+  .cfg-head { grid-column: 1 / -1; font-size: 11px; letter-spacing: 2px; color: #5c646c; margin-top: 6px; }
+  .cfg-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .cfg-actions .source { flex: 1; min-width: 200px; }
+  .money-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+  .money-card {
+    flex: 1 1 150px;
+    background: #f8f4dd;
+    border: 4px solid #8a7a3a;
+    border-radius: 4px;
+    padding: 11px 13px;
+    box-shadow: inset 0 0 0 3px #fffceb, 3px 3px 0 rgba(0,0,0,.2);
+  }
+  .money-card .k { font-size: 11px; letter-spacing: 1.5px; color: #5c5230; }
+  .money-card .v { font-size: 24px; font-weight: 800; color: #2f6b25; white-space: nowrap; margin-top: 3px; }
+  .money-card.book .v { color: #24466f; }
+  .money-card.small .v { font-size: 19px; color: #3c3c3c; }
+  .listings { margin-top: 14px; }
+  .listings-head { font-size: 11px; letter-spacing: 2px; color: #5c646c; margin: 10px 0 4px; }
+  .listings .cd { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .listings .cd.soon { color: #8f2f22; }
+  .listings .cd.done { color: #6b6b6b; font-weight: 400; }
+  .listing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 7px 2px;
+    border-bottom: 2px solid #b6b6b6;
+    font-size: 14px;
+  }
+  .listing .nm { font-weight: 700; flex: 1 1 200px; min-width: 0; }
+  .listing .price { white-space: nowrap; }
+  .listing .when { flex: 1 1 100%; font-size: 12.5px; color: #565c63; }
+  .sales { margin-top: 10px; }
+  .sale {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 7px 2px;
+    border-bottom: 2px solid #b6b6b6;
+    font-size: 14px;
+  }
+  .sale .nm { font-weight: 700; flex: 1; min-width: 0; }
+  .sale .amt { color: var(--green-dark); font-weight: 700; white-space: nowrap; }
+  .sale .when { color: #565c63; font-size: 12.5px; white-space: nowrap; }
+  .deals { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+  .deal {
+    background: #f8f4dd;
+    border: 4px solid #8a7a3a;
+    border-radius: 4px;
+    padding: 13px;
+    box-shadow: inset 0 0 0 3px #fffceb, 4px 4px 0 rgba(0,0,0,.2);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .deal .head { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+  .deal .head .emoji { font-size: 24px; }
+  .deal .profit { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .deal .profit b { font-size: 25px; color: var(--green-dark); }
+  .deal .profit span { font-size: 13px; color: #4b4b2a; }
+  .deal .row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; white-space: nowrap; }
+  .deal .row b { font-size: 14px; }
+  .deal .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { display: inline-block; padding: 3px 8px; border-radius: 3px; font-size: 11.5px; font-weight: 700; }
+  .tag.ok { background: #d9f0c8; color: #2f6b25; border: 2px solid #7fb268; }
+  .tag.too { background: #f7d7d2; color: #8f2f22; border: 2px solid #c47367; }
+  .tag.info { background: #dbe8f7; color: #24466f; border: 2px solid #7d9cc4; }
+
+  button.mc {
+    appearance: none;
+    border: 3px solid #1c1c1c;
+    border-radius: 4px;
+    background: var(--green);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    padding: 10px 14px;
+    cursor: pointer;
+    box-shadow: inset 3px 3px 0 rgba(255,255,255,.32), inset -3px -3px 0 rgba(0,0,0,.3), 3px 3px 0 rgba(0,0,0,.28);
+    text-shadow: 2px 2px 0 rgba(0,0,0,.32);
+    transition: transform .05s;
+    white-space: nowrap;
+  }
+  button.mc:hover { background: #5cb84a; }
+  button.mc:active { transform: translate(2px, 2px); box-shadow: inset 3px 3px 0 rgba(0,0,0,.22), 1px 1px 0 rgba(0,0,0,.2); }
+  button.mc.gold { background: #c99a18; }
+  button.mc.gold:hover { background: #dfae28; }
+  button.mc.red { background: var(--red); }
+  button.mc.red:hover { background: #d64a39; }
+  button.mc:disabled { opacity: .55; cursor: not-allowed; }
+
+  .table-wrap { overflow: auto; max-height: 620px; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; color: #33383e; padding: 8px; border-bottom: 3px solid #8b8b8b; white-space: nowrap; }
+  td { padding: 8px; border-bottom: 2px solid #b6b6b6; white-space: nowrap; }
+  td.num, th.num { text-align: right; }
+  td.item { white-space: normal; min-width: 170px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+  td.item small { display: block; font-weight: 400; font-size: 11.5px; color: #565c63; }
+  .pos { color: var(--green-dark); font-weight: 700; }
+  .muted { color: #565c63; }
+  .empty { padding: 14px 6px; color: #4d545c; font-size: 14px; }
+  @media (max-width: 620px) {
+    .table-wrap th:nth-child(2), #prices td:nth-child(2),
+    .table-wrap th:nth-child(3), #prices td:nth-child(3),
+    .table-wrap th:nth-child(5), #prices td:nth-child(5) { display: none; }
+    .table-wrap th, #prices td { padding: 7px 5px; font-size: 13px; }
+    #prices button { padding: 7px 8px; font-size: 12px; }
+    td.item { min-width: 0; }
+    td.item small { font-size: 10.5px; }
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .toolbar input {
+    font: inherit;
+    font-size: 14px;
+    padding: 9px 11px;
+    border: 3px solid #373737;
+    background: #f5f5f5;
+    box-shadow: inset 2px 2px 0 #b5b5b5;
+    min-width: 190px;
+  }
+  .pill { font-size: 12px; background: var(--gui-dark); border: 2px solid #3a3a3a; padding: 4px 9px; white-space: nowrap; }
+
+  #chat {
+    height: 240px;
+    overflow-y: auto;
+    background: #141414;
+    border: 3px solid #000;
+    padding: 9px 11px;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #eaeaea;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  #chat div { padding: 2px 0; border-bottom: 1px solid #262626; }
+  #map { width: 100%; height: 190px; display: block; background: #2b3a1e; border: 3px solid #1c1c1c; }
+  .caption { margin-top: 6px; font-size: 12px; color: #4d545c; }
+
+  .toast {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(20px);
+    background: #1f3a17;
+    color: #eaffdf;
+    border: 4px solid #0f1f0b;
+    padding: 12px 18px;
+    font-size: 14px;
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.1), 6px 6px 0 rgba(0,0,0,.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    max-width: min(560px, 92vw);
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.bad { background: #4a1512; border-color: #2a0b09; }
+
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 70;
+    padding: 18px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: min(440px, 100%);
+    background: var(--gui);
+    border: 4px solid var(--gui-line);
+    box-shadow: inset 4px 4px 0 #fff, inset -4px -4px 0 #6f6f6f, 8px 8px 0 rgba(0,0,0,.4);
+    padding: 18px;
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 19px; }
+  .modal p { font-size: 14px; line-height: 1.55; margin: 0 0 10px; }
+  .modal .big { font-size: 23px; font-weight: 700; color: var(--green-dark); }
+  .modal label { display: block; font-size: 13px; margin: 10px 0 5px; }
+  .modal input[type=number] {
+    font: inherit;
+    font-size: 18px;
+    width: 100%;
+    padding: 10px;
+    border: 3px solid #373737;
+    background: #f5f5f5;
+    box-shadow: inset 2px 2px 0 #b5b5b5;
+  }
+  .modal .actions { display: flex; gap: 10px; margin-top: 16px; }
+  .modal .actions button { flex: 1; }
+
+  .source { font-size: 12px; color: #4d545c; margin-top: 9px; }
+  .alert { background: #fbe9a8; border: 3px solid #b58b1f; padding: 9px 11px; font-size: 13px; margin-top: 8px; }
+  .alert b { display: block; font-size: 11px; letter-spacing: 1px; color: #7a5a00; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⛏️ MINECRAFTER</h1>
+
+  <div class="topbar">
+    <div class="who">
+      <span id="state" class="badge">…</span>
+      <div>Spieler: <span id="username">–</span></div>
+      <small id="server">–</small>
+    </div>
+    <div class="money-side">
+      <div class="k">MEIN GELD</div>
+      <div class="v" id="top-balance">–</div>
+    </div>
+  </div>
+
+  <section class="trader off" id="trader">
+    <div class="info">
+      <div class="title">AUTOTRADER <b id="trader-state">AUS</b></div>
+      <div class="message" id="trader-message">–</div>
+      <div class="meta" id="trader-meta">–</div>
+    </div>
+    <button class="mc" id="trader-toggle">Einschalten</button>
+  </section>
+
+  <div class="layout">
+    <section class="panel col-12">
+      <h2><span class="icon">🏦</span> Echtes Geld <span class="pill" id="sales-count">0 verkauft</span></h2>
+      <div class="money-grid">
+        <div class="money-card"><div class="k">GESAMT VERMÖGEN</div><div class="v" id="sales-worth">–</div></div>
+        <div class="money-card"><div class="k">GEWINN AUS VERKÄUFEN</div><div class="v" id="sales-total">–</div></div>
+        <div class="money-card small"><div class="k">DAVON HEUTE</div><div class="v" id="sales-today">–</div></div>
+        <div class="money-card book"><div class="k">NOCH IM VERKAUF</div><div class="v" id="sales-book">–</div></div>
+        <div class="money-card small"><div class="k">AKTUELLER KONTOSTAND</div><div class="v" id="sales-account">–</div></div>
+        <div class="money-card small"><div class="k">GELD GEBUNDEN</div><div class="v" id="sales-open">–</div></div>
+      </div>
+      <div class="source" id="sales-other-line">Sonstige Einnahmen: <b id="sales-other">–</b></div>
+      <div class="sales" id="sales"></div>
+      <div class="listings">
+        <div class="listings-head">ANGEBOTE IM VERKAUF</div>
+        <div id="listings"></div>
+      </div>
+    </section>
+
+    <section class="panel col-4">
+      <h2><span class="icon">💰</span> Mein Konto</h2>
+      <div class="money">
+        <div class="coin">💎</div>
+        <div>
+          <div class="label">KONTOSTAND</div>
+          <div class="value" id="balance">–</div>
+        </div>
+        <div class="stamp" id="balance-at">–</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">❤️ LEBEN</div><div class="v hearts" id="health">–</div></div>
+        <div class="stat"><div class="k">🍗 HUNGER</div><div class="v food-bar" id="food">–</div></div>
+        <div class="stat"><div class="k">⭐ LEVEL</div><div class="v" id="level">–</div></div>
+        <div class="stat"><div class="k">🧑‍🤝‍🧑 SPIELER ONLINE</div><div class="v" id="players">–</div><div class="sub" id="players-max"></div></div>
+        <div class="stat"><div class="k">🧭 POSITION</div><div class="v" id="position" style="font-size:13px">–</div></div>
+      </div>
+      <div class="teleport">
+        <div>
+          <div class="k">TELEPORT</div>
+          <div class="who"><span id="target-name">–</span> <span id="target-state" class="tag">–</span></div>
+        </div>
+        <button class="mc blue" id="teleport">Hin teleportieren</button>
+      </div>
+      <div class="source" id="event">–</div>
+    </section>
+
+    <section class="panel col-8">
+      <h2><span class="icon">🎒</span> Mein Rucksack <span class="pill" id="bag-count">0 Stapel</span></h2>
+      <div class="bag" id="inventory"></div>
+    </section>
+
+    <section class="panel col-12">
+      <h2><span class="icon">🤑</span> Gute Geschäfte</h2>
+      <div class="deals" id="deals"></div>
+      <div id="alerts"></div>
+    </section>
+
+    <section class="panel col-8">
+      <h2><span class="icon">🏷️</span> Preise</h2>
+      <div class="toolbar">
+        <input id="filter" type="search" placeholder="Item suchen …" autocomplete="off">
+        <span class="pill" id="market-at">–</span>
+        <span class="pill" id="market-count">–</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="num">Stück</th>
+              <th class="num">Auktion</th>
+              <th class="num">Gesamt</th>
+              <th class="num">Order</th>
+              <th class="num">Aktion</th>
+            </tr>
+          </thead>
+          <tbody id="prices"></tbody>
+        </table>
+      </div>
+      <div class="source" id="market-source">–</div>
+    </section>
+    <section class="panel col-12">
+      <h2><span class="icon">📈</span> Geld-Verlauf <span class="pill" id="chart-range">–</span></h2>
+      <div class="chart-wrap">
+        <svg id="chart" viewBox="0 0 1000 240" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="legend">
+        <span><span class="dot green"></span>Kontostand</span>
+        <span><span class="dot blue"></span>Mein Geld</span>
+      </div>
+    </section>
+
+    <section class="panel col-12">
+      <h2><span class="icon">🛒</span> Verkäufe nach Zeit <span class="pill" id="sales-chart-total">–</span></h2>
+      <div class="sales-grid">
+        <div class="sales-days" id="sales-days"></div>
+      </div>
+      <div class="legend">
+        <span><span class="dot dark"></span>Nacht 0–6</span>
+        <span><span class="dot light"></span>Morgen 6–12</span>
+        <span><span class="dot yellow"></span>Mittag 12–18</span>
+        <span><span class="dot orange"></span>Abend 18–24</span>
+      </div>
+    </section>
+
+    <section class="panel col-12">
+      <h2><span class="icon">⚙️</span> Einstellungen <span class="pill" id="cfg-state">–</span></h2>
+      <div class="cfg-grid" id="cfg-grid"></div>
+      <div class="cfg-actions">
+        <div class="source" id="cfg-hint">Server, Zugang, Web und Markt wirken nach einem Neustart.</div>
+        <button class="mc" id="cfg-save">Speichern</button>
+      </div>
+    </section>
+
+    <section class="panel col-4">
+      <h2><span class="icon">🗺️</span> Karte</h2>
+      <canvas id="map"></canvas>
+      <div class="caption" id="dimension">–</div>
+      <h2 style="margin-top:16px"><span class="icon">💬</span> Server-Talk</h2>
+      <div id="chat"></div>
+      <form class="chat-form" id="chat-form">
+        <input id="chat-input" type="text" maxlength="256" placeholder="Nachricht schreiben …" autocomplete="off">
+        <button class="mc" type="submit">Senden</button>
+      </form>
+    </section>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Sicher?</h3>
+    <div id="modal-body"></div>
+    <div class="actions">
+      <button class="mc red" id="modal-no">Abbrechen</button>
+      <button class="mc" id="modal-yes">Ja, los!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICONS = [
+  [/totem/i, "🧿"], [/schwert|sword/i, "⚔️"], [/apfel|apple/i, "🍎"], [/brot|bread/i, "🍞"],
+  [/diamant|diamond/i, "💎"], [/emerald|smaragd/i, "🟩"], [/gold/i, "🪙"], [/eisen|iron/i, "⚙️"],
+  [/sand/i, "🏖️"], [/glas|glass/i, "🪟"], [/papier|paper/i, "📄"], [/buch|book/i, "📚"],
+  [/holz|wood|log/i, "🪵"], [/stein|stone|cobble/i, "🪨"], [/kohle|coal/i, "⚫"],
+  [/weizen|wheat/i, "🌾"], [/karotte|carrot/i, "🥕"], [/kartoffel|potato/i, "🥔"],
+  [/melone|melon/i, "🍉"], [/kürbis|pumpkin/i, "🎃"], [/pilz|mushroom/i, "🍄"],
+  [/wolle|wool/i, "🧶"], [/leder|leather/i, "🟫"], [/feder|feather/i, "🪶"],
+  [/pfeil|arrow/i, "🏹"], [/bogen|bow/i, "🎯"], [/trank|potion/i, "🧪"],
+  [/kompass|compass/i, "🧭"], [/karte|map/i, "🗺️"], [/uhr|clock/i, "⏰"],
+  [/schneeball|snow/i, "❄️"], [/eimer|bucket/i, "🪣"], [/angel|fishing/i, "🎣"],
+  [/komposter|composter/i, "🪴"], [/spawner/i, "🕸️"], [/shulker/i, "📦"],
+  [/kiste|chest/i, "🧰"], [/ofen|furnace/i, "🔥"], [/amboss|anvil/i, "🛠️"]
+];
+
+let lastChatLength = -1;
+let lastSalesGrid = "";
+let marketFeed = [];
+let state = {};
+let lastBalance = null;
+let lastMarketStamp = "";
+
+function iconFor(name) {
+  const text = String(name || "");
+  for (const [pattern, icon] of ICONS) {
+    if (pattern.test(text)) return icon;
+  }
+  return "🧱";
+}
+
+function formatMoney(value) {
+  if (value === null || value === undefined) return "–";
+  return Number(value).toLocaleString("de-DE", { maximumFractionDigits: 0 }) + "\u00A0$";
+}
+
+function formatAmount(value) {
+  if (value === null || value === undefined) return "–";
+  return Number(value).toLocaleString("de-DE");
+}
+
+function itemLabel(name) {
+  const clean = String(name || "")
+    .replace(/^(block|item)\.minecraft\./, "")
+    .replace(/^minecraft:/, "");
+  if (/^item_\d+$/.test(clean)) return "Item #" + clean.slice(5);
+  if (!clean.includes("_")) return clean;
+  return clean.replace(/_/g, " ").replace(/\b[a-z]/g, letter => letter.toUpperCase());
+}
+
+function hearts(value) {
+  if (value === null || value === undefined || value < 0) return "–";
+  const full = Math.round(value / 2);
+  return "❤".repeat(Math.max(0, Math.min(10, full))) || "💔";
+}
+
+function hunger(value) {
+  if (value === null || value === undefined || value < 0) return "–";
+  const full = Math.round(value / 2);
+  return "🍗".repeat(Math.max(0, Math.min(10, full))) || "…";
+}
+
+function toast(message, bad) {
+  const box = document.getElementById("toast");
+  box.textContent = message;
+  box.className = "toast show" + (bad ? " bad" : "");
+  clearTimeout(box.dataset.timer);
+  box.dataset.timer = setTimeout(() => { box.className = "toast"; }, 6000);
+}
+
+function openModal(title, bodyHtml, onYes) {
+  document.getElementById("modal-title").textContent = title;
+  document.getElementById("modal-body").innerHTML = bodyHtml;
+  const modal = document.getElementById("modal");
+  modal.classList.add("open");
+  const yes = document.getElementById("modal-yes");
+  const no = document.getElementById("modal-no");
+  const close = () => { modal.classList.remove("open"); yes.onclick = null; no.onclick = null; };
+  yes.onclick = () => { close(); onYes(); };
+  no.onclick = close;
+}
+
+async function post(url, payload) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  return response.json();
+}
+
+function balanceValue() {
+  const value = state.balance && state.balance.value;
+  return value === null || value === undefined ? 0 : Number(value);
+}
+
+function buy(term, itemId, label, stack, unitPrice) {
+  const total = Math.round((stack || 1) * (unitPrice || 0));
+  openModal("Kaufen?",
+    `<p><b>${formatAmount(stack || 1)}× ${itemLabel(label)}</b></p>
+     <p>Preis: <span class="big">${formatMoney(total)}</span></p>`,
+    async () => {
+      toast("Ich kaufe " + itemLabel(label) + " …");
+      try {
+        const result = await post("/api/trade/buy", { term, item_id: itemId });
+        if (result.ok) toast(result.message || "Gekauft!");
+        else toast(result.error || "Das hat nicht geklappt.", true);
+      } catch (error) {
+        toast("Verbindung zum Bot fehlgeschlagen.", true);
+      }
+    });
+}
+
+function sell(item) {
+  openModal("Verkaufen?",
+    `<p><b>${formatAmount(item.amount)}× ${itemLabel(item.item)}</b></p>
+     <label for="sell-price">Preis in $</label>
+     <input id="sell-price" type="number" min="1" step="1" value="100">`,
+    async () => {
+      const price = Number(document.getElementById("sell-price").value);
+      if (!price || price < 1) {
+        toast("Bitte einen Preis größer als 0 eingeben.", true);
+        return;
+      }
+      toast("Ich stelle " + itemLabel(item.item) + " ein …");
+      try {
+        const result = await post("/api/trade/sell", { item_id: item.id, amount: item.amount, price });
+        if (result.ok) toast(result.message || "Auktion erstellt!");
+        else toast(result.error || "Das hat nicht geklappt.", true);
+      } catch (error) {
+        toast("Verbindung zum Bot fehlgeschlagen.", true);
+      }
+    });
+}
+
+function renderTrader(trader) {
+  const data = trader || {};
+  const on = !!data.enabled;
+  const box = document.getElementById("trader");
+  box.className = "trader " + (on ? "on" : "off");
+  document.getElementById("trader-state").textContent = on ? "LÄUFT" : "AUS";
+  document.getElementById("trader-message").textContent = data.message || "–";
+  const meta = [];
+  if (data.last_action) meta.push("Zuletzt: " + data.last_action);
+  if (on && data.next_check) meta.push("Nächster Check: " + String(data.next_check).replace("T", " ").slice(11, 16));
+  document.getElementById("trader-meta").textContent = meta.join(" · ") || "Noch keine Aktion.";
+  const button = document.getElementById("trader-toggle");
+  button.textContent = on ? "Ausschalten" : "Einschalten";
+  button.className = "mc" + (on ? " red" : "");
+  renderSales(data);
+}
+
+function renderSales(trader) {
+  document.getElementById("sales-worth").textContent = formatMoney(
+    balanceValue() + (trader.open_cost || 0));
+  document.getElementById("sales-account").textContent = formatMoney(balanceValue());
+  document.getElementById("sales-other").textContent = formatMoney(trader.other_income || 0);
+  document.getElementById("sales-today").textContent = formatMoney(trader.realized_today || 0);
+  document.getElementById("sales-total").textContent = formatMoney(trader.realized_total || 0);
+  document.getElementById("sales-book").textContent = formatMoney(trader.book_profit || 0);
+  document.getElementById("sales-open").textContent = formatMoney(trader.open_cost || 0);
+  document.getElementById("sales-count").textContent = (trader.sold_count || 0) + " verkauft";
+
+  const list = document.getElementById("sales");
+  list.innerHTML = "";
+  const sales = trader.sales || [];
+  if (!sales.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Noch nichts verkauft.";
+    list.appendChild(empty);
+    return;
+  }
+  renderListings(trader.listings || []);
+
+  for (const sale of sales) {
+    const row = document.createElement("div");
+    row.className = "sale";
+    row.innerHTML = `
+      <span class="nm">${iconFor(sale.item)} ${itemLabel(sale.item)} ${formatAmount(sale.amount || 1)}×</span>
+      <span class="when">${formatMoney(sale.cost)} → ${formatMoney(sale.revenue)}</span>
+      <span class="amt">+${formatMoney(sale.profit)}</span>
+      <span class="when">${String(sale.at || "").replace("T", " ").slice(11, 16)}</span>`;
+    list.appendChild(row);
+  }
+}
+
+async function toggleTrader() {
+  const next = !(state.trader && state.trader.enabled);
+  try {
+    const result = await post("/api/trader", { enabled: next });
+    state.trader = result;
+    renderTrader(result);
+    toast(next ? "Autotrader ist an." : "Autotrader ist aus.");
+  } catch (error) {
+    toast("Verbindung zum Bot fehlgeschlagen.", true);
+  }
+}
+
+function renderInventory(inventory) {
+  const bag = document.getElementById("inventory");
+  bag.innerHTML = "";
+  const slots = Math.max(9, Math.ceil((inventory.length + 1) / 9) * 9);
+  for (let index = 0; index < slots; index++) {
+    const item = inventory[index];
+    const slot = document.createElement("div");
+    if (!item) {
+      slot.className = "slot empty";
+      bag.appendChild(slot);
+      continue;
+    }
+    slot.className = "slot filled";
+    slot.title = itemLabel(item.item) + " – klicken zum Verkaufen";
+    const emoji = document.createElement("div");
+    emoji.className = "emoji";
+    emoji.textContent = iconFor(item.item);
+    const name = document.createElement("div");
+    name.className = "nm";
+    name.textContent = itemLabel(item.item);
+    const amount = document.createElement("div");
+    amount.className = "amt";
+    amount.textContent = item.amount > 1 ? item.amount : "";
+    slot.appendChild(emoji);
+    slot.appendChild(name);
+    slot.appendChild(amount);
+    slot.addEventListener("click", () => sell(item));
+    bag.appendChild(slot);
+  }
+}
+
+function renderDeals(market) {
+  const deals = document.getElementById("deals");
+  deals.innerHTML = "";
+  const opportunities = (market && market.opportunities) || [];
+  const money = balanceValue();
+  if (opportunities.length === 0) {
+    deals.innerHTML = '<div class="empty">Gerade ist kein Angebot dabei.</div>';
+  }
+  for (const deal of opportunities.slice(0, 6)) {
+    const feed = marketFeed.find(entry => entry.item === deal.item) || {};
+    const term = feed.term || deal.name;
+    const stack = feed.ah_amount || 1;
+    const wholesale = deal.direction === "Wholesale";
+    const buyPrice = Number(wholesale ? deal.order_price : deal.ah_price) || 0;
+    const cost = Math.round(buyPrice * (wholesale ? 1 : stack));
+    const affordable = money > 0 && cost <= money;
+    const card = document.createElement("div");
+    card.className = "deal";
+    card.innerHTML = `
+      <div class="head"><span class="emoji">${iconFor(deal.name)}</span>${itemLabel(deal.name)}</div>
+      <div class="profit"><b>${formatMoney(deal.net)}</b><span>Gewinn pro Stück</span></div>
+      <div class="row"><span>${wholesale ? "Im AH verkaufen" : "Im AH kaufen"}</span><b>${formatMoney(deal.ah_price)}</b></div>
+      <div class="row"><span>${wholesale ? "Über Order kaufen" : "An Order liefern"}</span><b>${formatMoney(deal.order_price)}</b></div>
+      <div class="row"><span>Stück</span><b>${wholesale ? "1×" : formatAmount(stack) + "×"}</b></div>
+      <div class="tags">
+        ${wholesale
+          ? '<span class="tag info">Erst Order erstellen</span>'
+          : `<span class="tag ${affordable ? "ok" : "too"}">${affordable ? "Passt zu deinem Geld" : "Zu teuer: " + formatMoney(cost)}</span>`}
+      </div>`;
+    const button = document.createElement("button");
+    button.className = "mc gold";
+    if (wholesale) {
+      button.textContent = "Order nötig";
+      button.disabled = true;
+    } else {
+      button.textContent = affordable ? "Im AH kaufen" : "Zu teuer";
+      button.disabled = !affordable;
+      const dealId = Number(String(deal.item || "").replace(/^id:/, "")) || 0;
+      button.addEventListener("click", () => buy(term, dealId, deal.name, stack, deal.ah_price));
+    }
+    card.appendChild(button);
+    deals.appendChild(card);
+  }
+
+  const alerts = document.getElementById("alerts");
+  alerts.innerHTML = "";
+  for (const alert of ((market && market.alerts) || []).slice(0, 3)) {
+    const element = document.createElement("div");
+    element.className = "alert";
+    element.innerHTML = `<b>${alert.kind || "Hinweis"}</b>${alert.text || ""}`;
+    alerts.appendChild(element);
+  }
+
+  const source = document.getElementById("market-source");
+  if (!market || market.ok === false) {
+    source.textContent = (market && (market.error || market.note)) || "Noch keine Marktdaten.";
+  } else {
+    source.textContent = [market.note, market.items ? market.items + " Items" : ""].filter(Boolean).join(" · ");
+  }
+  document.getElementById("market-at").textContent = market && market.observed_at
+    ? "Stand " + String(market.observed_at).replace("T", " ").slice(11, 16)
+    : "–";
+}
+
+function renderPrices() {
+  const search = document.getElementById("filter").value.trim().toLowerCase();
+  const money = balanceValue();
+  const rows = marketFeed
+    .slice()
+    .sort((a, b) => margin(b) - margin(a))
+    .filter(item => !search || String(item.name || "").toLowerCase().includes(search) || String(item.item || "").toLowerCase().includes(search));
+
+  const body = document.getElementById("prices");
+  body.innerHTML = "";
+  for (const item of rows) {
+    const stack = item.ah_amount || 1;
+    const total = Math.round(stack * Number(item.ah_price || 0));
+    const affordable = money > 0 && total <= money;
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td class="item">${iconFor(item.name)} ${itemLabel(item.name)}<small>${item.ah_sellers || 0} Verkäufer · ${item.order_buyers || 0} Käufer</small></td>
+      <td class="num">${formatAmount(stack)}×</td>
+      <td class="num">${formatMoney(item.ah_price)}</td>
+      <td class="num">${formatMoney(total)}</td>
+      <td class="num">${formatMoney(item.order_price)}</td>
+      <td class="num"></td>`;
+    const cell = row.lastElementChild;
+    const button = document.createElement("button");
+    button.className = "mc";
+    button.textContent = affordable ? "Kaufen" : "Zu teuer";
+    button.disabled = !affordable;
+    const rowId = Number(String(item.item || "").replace(/^id:/, "")) || 0;
+    button.addEventListener("click", () => buy(item.term || item.name, rowId, item.name, stack, item.ah_price));
+    cell.appendChild(button);
+    body.appendChild(row);
+  }
+  if (rows.length === 0) {
+    body.innerHTML = '<tr><td colspan="6" class="empty">Nichts gefunden.</td></tr>';
+  }
+  document.getElementById("market-count").textContent = marketFeed.length + " Items";
+}
+
+function margin(item) {
+  const ah = Number(item.ah_price || 0);
+  const order = Number(item.order_price || 0);
+  return ah > 0 ? (order - ah) / ah : 0;
+}
+
+function drawMap(trail) {
+  const canvas = document.getElementById("map");
+  const ratio = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
+    canvas.width = Math.floor(width * ratio);
+    canvas.height = Math.floor(height * ratio);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.fillStyle = "#2b3a1e";
+  ctx.fillRect(0, 0, width, height);
+  if (!trail || trail.length === 0) {
+    ctx.fillStyle = "#c8d8b0";
+    ctx.font = "12px monospace";
+    ctx.fillText("Noch keine Position", 14, 26);
+    return;
+  }
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const [x, z] of trail) {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+  }
+  const pad = 18;
+  const spanX = Math.max(maxX - minX, 8);
+  const spanZ = Math.max(maxZ - minZ, 8);
+  const scale = Math.min((width - pad * 2) / spanX, (height - pad * 2) / spanZ);
+  const offsetX = (width - spanX * scale) / 2 - minX * scale;
+  const offsetY = (height - spanZ * scale) / 2 - minZ * scale;
+  const px = x => offsetX + x * scale;
+  const py = z => height - (offsetY + z * scale);
+  ctx.strokeStyle = "#9be36b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  trail.forEach(([x, z], index) => index === 0 ? ctx.moveTo(px(x), py(z)) : ctx.lineTo(px(x), py(z)));
+  ctx.stroke();
+  const [lastX, lastZ] = trail[trail.length - 1];
+  ctx.fillStyle = "#f2c94c";
+  ctx.fillRect(px(lastX) - 3, py(lastZ) - 3, 6, 6);
+  ctx.fillStyle = "#c8d8b0";
+  ctx.font = "11px monospace";
+  ctx.fillText("x " + Math.round(lastX) + "  z " + Math.round(lastZ), 8, height - 8);
+}
+
+const SALES_DAYS = ["MO", "DI", "MI", "DO", "FR", "SA", "SO"];
+const SALES_PARTS = ["Nacht 0–6", "Morgen 6–12", "Mittag 12–18", "Abend 18–24"];
+
+function renderSalesChart(grid) {
+  const days = document.getElementById("sales-days");
+  const counts = SALES_DAYS.map(() => [0, 0, 0, 0]);
+  const revenue = SALES_DAYS.map(() => [0, 0, 0, 0]);
+  let max = 1;
+  let total = 0;
+  for (const cell of grid || []) {
+    const day = Number(cell.day);
+    const part = Number(cell.part);
+    if (!counts[day] || part < 0 || part > 3) {
+      continue;
+    }
+    counts[day][part] = Number(cell.count) || 0;
+    revenue[day][part] = Number(cell.revenue) || 0;
+    total += counts[day][part];
+    max = Math.max(max, counts[day][part]);
+  }
+  days.innerHTML = "";
+  SALES_DAYS.forEach((label, day) => {
+    const column = document.createElement("div");
+    column.className = "sales-day";
+    const bars = document.createElement("div");
+    bars.className = "sales-bars";
+    let dayTotal = 0;
+    SALES_PARTS.forEach((part, index) => {
+      const count = counts[day][index];
+      dayTotal += count;
+      const bar = document.createElement("div");
+      bar.className = "sales-bar p" + index;
+      bar.style.height = (count === 0 ? 2 : Math.max(4, (count / max) * 100)) + "%";
+      bar.title = label + " " + part + ": " + count + " Verkäufe, "
+        + formatMoney(revenue[day][index]);
+      bars.appendChild(bar);
+    });
+    const name = document.createElement("div");
+    name.className = "lbl";
+    name.textContent = label;
+    const sum = document.createElement("div");
+    sum.className = "lbl";
+    sum.textContent = String(dayTotal);
+    column.appendChild(bars);
+    column.appendChild(name);
+    column.appendChild(sum);
+    days.appendChild(column);
+  });
+  document.getElementById("sales-chart-total").textContent = total + " Verkäufe";
+}
+
+function render(next) {
+  state = next;
+  document.getElementById("state").textContent = next.state;
+  document.getElementById("state").className = "badge " + next.state;
+  document.getElementById("username").textContent = next.username || "–";
+  document.getElementById("server").textContent = next.server || "–";
+  const dimensions = { overworld: "Oberwelt", the_nether: "Nether", the_end: "End" };
+  const dimension = String(next.dimension || "–").replace(/^minecraft:/, "");
+  document.getElementById("dimension").textContent = dimensions[dimension] || dimension;
+  document.getElementById("event").textContent = next.event || "–";
+  document.getElementById("health").textContent = hearts(next.health);
+  document.getElementById("food").textContent = hunger(next.food);
+  document.getElementById("level").textContent = next.level >= 0 ? String(next.level) : "–";
+  document.getElementById("players").textContent = next.players_online >= 0
+    ? String(next.players_online)
+    : "–";
+  document.getElementById("players-max").textContent = next.players_max > 0
+    ? "von " + next.players_max
+    : "";
+  document.getElementById("position").textContent = next.has_position
+    ? `${Math.round(next.x)} / ${Math.round(next.y)} / ${Math.round(next.z)}`
+    : "–";
+  document.getElementById("balance").textContent = formatMoney((next.balance || {}).value);
+  const tradeValue = Number((next.trader || {}).open_cost) || 0;
+  document.getElementById("top-balance").textContent =
+    formatMoney((Number((next.balance || {}).value) || 0) + tradeValue);
+  document.getElementById("balance-at").textContent = (next.balance || {}).updated_at
+    ? String(next.balance.updated_at).replace("T", " ").slice(11, 16)
+    : "";
+
+  const target = next.target || "";
+  document.getElementById("target-name").textContent = target || "–";
+  const targetState = document.getElementById("target-state");
+  targetState.textContent = target
+    ? (next.target_online ? "online" : "offline")
+    : "–";
+  targetState.className = "tag " + (next.target_online ? "ok" : "too");
+  document.getElementById("teleport").disabled = !target || next.state !== "ONLINE";
+
+  renderTrader(next.trader || {});
+  renderInventory(next.inventory || []);
+  document.getElementById("bag-count").textContent = (next.inventory || []).length + " Stapel"
+    + (next.free_slots >= 0 ? " · " + next.free_slots + " frei" : "");
+
+  const balance = (next.balance || {}).value;
+  const stamp = (next.market || {}).observed_at || "";
+  if (balance !== lastBalance || stamp !== lastMarketStamp) {
+    lastBalance = balance;
+    lastMarketStamp = stamp;
+    renderDeals(next.market || {});
+    renderPrices();
+  }
+  const gridKey = JSON.stringify(next.sales_grid || []);
+  if (gridKey !== lastSalesGrid) {
+    lastSalesGrid = gridKey;
+    renderSalesChart(next.sales_grid || []);
+  }
+  drawMap(next.trail || []);
+  window.lastTrail = next.trail || [];
+
+  const chat = document.getElementById("chat");
+  const lines = next.chat || [];
+  if (lines.length !== lastChatLength) {
+    const atBottom = chat.scrollTop + chat.clientHeight >= chat.scrollHeight - 30;
+    chat.innerHTML = "";
+    for (const line of lines) {
+      const row = document.createElement("div");
+      row.textContent = line;
+      chat.appendChild(row);
+    }
+    if (atBottom) chat.scrollTop = chat.scrollHeight;
+    lastChatLength = lines.length;
+  }
+}
+
+document.getElementById("teleport").addEventListener("click", async () => {
+  try {
+    const result = await post("/api/teleport", {});
+    if (result.ok) toast("Teleport-Anfrage an " + result.target + " gesendet.");
+    else toast(result.error || "Teleport fehlgeschlagen.", true);
+  } catch (error) {
+    toast("Verbindung zum Bot fehlgeschlagen.", true);
+  }
+});
+
+document.getElementById("chat-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("chat-input");
+  const message = input.value.trim();
+  if (!message) {
+    return;
+  }
+  try {
+    const result = await post("/api/chat", { message });
+    if (result.ok) {
+      input.value = "";
+      input.focus();
+    } else {
+      toast(result.error || "Nachricht konnte nicht gesendet werden.", true);
+    }
+  } catch (error) {
+    toast("Verbindung zum Bot fehlgeschlagen.", true);
+  }
+});
+
+const CONFIG_FIELDS = [
+  { head: "SERVER" },
+  { section: "server", key: "address", label: "Adresse", type: "text" },
+  { section: "server", key: "port", label: "Port", type: "number" },
+  { head: "ZUGANG" },
+  { section: "auth", key: "mode", label: "Anmeldung", type: "select", options: ["microsoft", "offline"] },
+  { section: "auth", key: "email", label: "E-Mail", type: "text" },
+  { section: "auth", key: "password", label: "Passwort (leer = bleibt)", type: "password" },
+  { head: "BOT" },
+  { section: "bot", key: "name", label: "Spielername", type: "text" },
+  { section: "bot", key: "reconnect_delay_seconds", label: "Reconnect (Sekunden)", type: "number" },
+  { section: "bot", key: "teleport_to", label: "Teleport-Ziel", type: "text" },
+  { section: "bot", key: "teleport_command", label: "Teleport-Befehl", type: "text" },
+  { section: "bot", key: "dm_command", label: "Direktchat-Befehl", type: "text" },
+  { section: "bot", key: "balance_command", label: "Kontostand-Befehl", type: "text" },
+  { head: "DASHBOARD" },
+  { section: "web", key: "enabled", label: "Dashboard an", type: "checkbox" },
+  { section: "web", key: "port", label: "Port", type: "number" },
+  { section: "web", key: "username", label: "Benutzer", type: "text" },
+  { section: "web", key: "password", label: "Passwort (leer = bleibt)", type: "password" },
+  { head: "MARKT" },
+  { section: "market", key: "enabled", label: "Scanner an", type: "checkbox" },
+  { section: "market", key: "scan_minutes", label: "Pause (Minuten)", type: "number" },
+  { section: "market", key: "scan_batch", label: "Begriffe pro Lauf", type: "number" },
+  { section: "market", key: "refresh_seconds", label: "Aktualisierung (Sekunden)", type: "number" },
+  { section: "market", key: "watchlist", label: "Feste Begriffe (Komma)", type: "textarea", wide: true },
+  { head: "AUTOTRADER" },
+  { section: "trader", key: "interval_seconds", label: "Entscheidung (Sekunden)", type: "number" },
+  { section: "trader", key: "reserve", label: "Reserve ($)", type: "number" },
+  { section: "trader", key: "max_cost_share", label: "Anteil vom Konto (0-1)", type: "number", step: "0.05" },
+  { section: "trader", key: "max_trade", label: "Max. pro Kauf ($)", type: "number" },
+  { section: "trader", key: "max_trade_share", label: "Anteil vom Vermögen (0-1)", type: "number", step: "0.01" },
+  { section: "trader", key: "min_margin", label: "Mindestmarge (0-1)", type: "number", step: "0.01" },
+  { head: "UPDATES" },
+  { section: "notify", key: "enabled", label: "Direktchat an", type: "checkbox" },
+  { section: "notify", key: "interval_minutes", label: "Status alle (Minuten)", type: "number" }
+];
+
+function configFieldId(field) {
+  return "cfg-" + field.section + "-" + field.key;
+}
+
+function renderConfigForm() {
+  const grid = document.getElementById("cfg-grid");
+  grid.innerHTML = "";
+  for (const field of CONFIG_FIELDS) {
+    if (field.head) {
+      const head = document.createElement("div");
+      head.className = "cfg-head";
+      head.textContent = field.head;
+      grid.appendChild(head);
+      continue;
+    }
+    const label = document.createElement("label");
+    label.className = "cfg" + (field.wide ? " wide" : "");
+    const caption = document.createElement("span");
+    caption.textContent = field.label;
+    label.appendChild(caption);
+    let input;
+    if (field.type === "select") {
+      input = document.createElement("select");
+      for (const option of field.options) {
+        const element = document.createElement("option");
+        element.value = option;
+        element.textContent = option;
+        input.appendChild(element);
+      }
+    } else if (field.type === "textarea") {
+      input = document.createElement("textarea");
+    } else {
+      input = document.createElement("input");
+      input.type = field.type;
+      if (field.step) {
+        input.step = field.step;
+      }
+    }
+    input.id = configFieldId(field);
+    label.appendChild(input);
+    grid.appendChild(label);
+  }
+}
+
+async function loadConfig() {
+  try {
+    const response = await fetch("/api/config", { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error("Status " + response.status);
+    }
+    const data = await response.json();
+    for (const field of CONFIG_FIELDS) {
+      if (field.head) continue;
+      const input = document.getElementById(configFieldId(field));
+      const section = data[field.section] || {};
+      if (field.type === "checkbox") {
+        input.checked = !!section[field.key];
+      } else if (field.key === "watchlist") {
+        input.value = (section.watchlist || []).join(", ");
+      } else if (field.key === "password") {
+        input.value = "";
+        input.placeholder = section.has_password ? "gesetzt" : "leer";
+      } else {
+        input.value = section[field.key] === undefined ? "" : section[field.key];
+      }
+    }
+    document.getElementById("cfg-state").textContent = "geladen";
+  } catch (error) {
+    document.getElementById("cfg-state").textContent = "Fehler";
+  }
+}
+
+async function saveConfig() {
+  const body = {};
+  for (const field of CONFIG_FIELDS) {
+    if (field.head) continue;
+    const input = document.getElementById(configFieldId(field));
+    body[field.section] = body[field.section] || {};
+    if (field.type === "checkbox") {
+      body[field.section][field.key] = input.checked;
+    } else if (field.key === "watchlist") {
+      body[field.section].watchlist = input.value.split(",").map(t => t.trim()).filter(Boolean);
+    } else if (field.type === "number") {
+      body[field.section][field.key] = Number(input.value);
+    } else {
+      body[field.section][field.key] = input.value;
+    }
+  }
+  try {
+    const result = await post("/api/config", body);
+    if (result.ok === false) {
+      toast(result.error || "Speichern fehlgeschlagen.", true);
+      return;
+    }
+    toast(result.message || "Gespeichert.");
+    await loadConfig();
+  } catch (error) {
+    toast("Speichern fehlgeschlagen.", true);
+  }
+}
+
+let historyPoints = [];
+
+async function loadHistory() {
+  try {
+    const response = await fetch("/api/history", { cache: "no-store" });
+    if (!response.ok) {
+      return;
+    }
+    const data = await response.json();
+    historyPoints = data.points || [];
+    renderChart();
+  } catch (error) {
+    // the chart simply stays empty
+  }
+}
+
+function renderChart() {
+  const svg = document.getElementById("chart");
+  svg.innerHTML = "";
+  const points = historyPoints.filter(point => Number(point.balance) > 0);
+  document.getElementById("chart-range").textContent = points.length
+    ? points.length + " Punkte"
+    : "noch leer";
+  if (points.length < 2) {
+    return;
+  }
+
+  const width = 1000;
+  const height = 240;
+  const padLeft = 8;
+  const padRight = 92;
+  const padY = 16;
+  const start = new Date(String(points[0].at)).getTime();
+  const end = new Date(String(points[points.length - 1].at)).getTime();
+  if (!(end > start)) {
+    return;
+  }
+
+  const wealth = points.map(point => Number(point.wealth) || Number(point.balance) || 0);
+  const balances = points.map(point => Number(point.balance) || 0);
+  const max = Math.max(...wealth, ...balances, 1) * 1.08;
+
+  const x = at => padLeft + (new Date(String(at)).getTime() - start) / (end - start) * (width - padLeft - padRight);
+  const y = value => height - padY - (value / max) * (height - padY * 2);
+
+  const namespace = "http://www.w3.org/2000/svg";
+  for (let step = 0; step <= 4; step++) {
+    const value = max / 4 * step;
+    const line = document.createElementNS(namespace, "line");
+    line.setAttribute("x1", padLeft);
+    line.setAttribute("x2", width - padRight);
+    line.setAttribute("y1", y(value));
+    line.setAttribute("y2", y(value));
+    line.setAttribute("class", "chart-grid");
+    svg.appendChild(line);
+
+    const label = document.createElementNS(namespace, "text");
+    label.setAttribute("x", width - padRight + 6);
+    label.setAttribute("y", y(value) + 3);
+    label.setAttribute("class", "chart-axis");
+    label.textContent = formatMoney(value);
+    svg.appendChild(label);
+  }
+
+  const draw = (values, className, startIndex) => {
+    const parts = [];
+    points.forEach((point, index) => {
+      if (index < startIndex) {
+        return;
+      }
+      parts.push((parts.length === 0 ? "M" : "L") + x(point.at).toFixed(1) + " " + y(values[index]).toFixed(1));
+    });
+    if (parts.length < 2) {
+      return;
+    }
+    const path = document.createElementNS(namespace, "path");
+    path.setAttribute("d", parts.join(" "));
+    path.setAttribute("class", className);
+    svg.appendChild(path);
+  };
+
+  const wealthStart = points.findIndex(point => point.wealth !== undefined && point.wealth !== null);
+  draw(balances, "chart-line-balance", 0);
+  draw(wealth, "chart-line-wealth", wealthStart < 0 ? points.length : wealthStart);
+}
+
+function countdown(expiresAt) {
+  if (!expiresAt) {
+    return { text: "–", cls: "done" };
+  }
+  const target = new Date(String(expiresAt).replace(" ", "T"));
+  const left = target.getTime() - Date.now();
+  if (Number.isNaN(left)) {
+    return { text: "–", cls: "done" };
+  }
+  if (left <= 0) {
+    return { text: "abgelaufen", cls: "done" };
+  }
+  const totalMinutes = Math.floor(left / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return { text: (hours > 0 ? hours + "h " : "") + minutes + "m", cls: totalMinutes <= 120 ? "soon" : "" };
+}
+
+function renderListings(listings) {
+  const body = document.getElementById("listings");
+  body.innerHTML = "";
+  if (!listings.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Keine eigenen Angebote.";
+    body.appendChild(empty);
+    return;
+  }
+  const sorted = listings.slice().sort((a, b) => String(a.expires_at || "").localeCompare(String(b.expires_at || "")));
+  for (const listing of sorted) {
+    const left = countdown(listing.expires_at);
+    const row = document.createElement("div");
+    row.className = "listing";
+    row.innerHTML = `
+      <span class="nm">${iconFor(listing.item)} ${itemLabel(listing.item)} ${formatAmount(listing.amount || 1)}×</span>
+      <span class="price">${formatMoney(listing.price || 0)}</span>
+      <span class="cd ${left.cls}">${left.text}</span>
+      <span class="when">eingestellt ${String(listing.at || "").replace("T", " ").slice(5, 16)} · läuft ab ${String(listing.expires_at || "").replace("T", " ").slice(5, 16)}</span>`;
+    body.appendChild(row);
+  }
+}
+
+async function pollStatus() {
+  try {
+    const response = await fetch("/api/status", { cache: "no-store" });
+    if (!response.ok) throw new Error(response.status);
+    render(await response.json());
+  } catch (error) {
+    document.getElementById("state").textContent = "OFFLINE";
+    document.getElementById("state").className = "badge STOPPED";
+  }
+}
+
+async function pollMarket() {
+  try {
+    const response = await fetch("/api/market", { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    marketFeed = data.items || [];
+    renderPrices();
+  } catch (error) {
+    // keep last feed
+  }
+}
+
+document.getElementById("filter").addEventListener("input", renderPrices);
+document.getElementById("trader-toggle").addEventListener("click", toggleTrader);
+renderConfigForm();
+loadConfig();
+loadHistory();
+setInterval(loadHistory, 60000);
+document.getElementById("cfg-save").addEventListener("click", saveConfig);
+
+pollStatus();
+pollMarket();
+setInterval(pollStatus, 2000);
+setInterval(pollMarket, 15000);
+window.addEventListener("resize", () => drawMap(window.lastTrail || []));
+</script>
+</body>
+</html>
